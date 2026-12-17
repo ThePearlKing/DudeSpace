@@ -132,10 +132,11 @@ func tut_can_buy(id: String) -> bool:
 	return tutorial_allow.has("*") or tutorial_allow.has(id)
 
 # Per-world LAN hosting rules (persisted in the save; host changes stick).
-var host_cfg: Dictionary = {
+const HOST_DEFAULTS := {
 	"allow_cheats": false, "allow_chat": true, "friendly_fire": false,
 	"break_others": true, "port": 24545,
 }
+var host_cfg: Dictionary = HOST_DEFAULTS.duplicate()
 var trials_done: bool = false       # temple guardians dead -> maze door open
 
 # --- locator gadget: a temporary green ping the HUD points at ---
@@ -418,9 +419,8 @@ func _process(delta: float) -> void:
 			and playtime >= god_restrained_until \
 			and playtime >= god_pacified_until:
 		wrath_event = true
-		var cs := get_tree().current_scene
-		if cs and cs.has_method("noodle_wrath_event"):
-			cs.noodle_wrath_event()
+		if Main.here != null:
+			Main.here.events.noodle_wrath_event()
 		else:
 			wrath_event_over(true)
 	changed.emit()
@@ -435,6 +435,31 @@ func register_break(size: Vector3, coins: int) -> void:
 	score += int(10.0 + vol)
 	Inventory.add_coins(coins if coins > 0 else int(1.0 + vol * 0.5))
 	changed.emit()
+
+## A world is being opened. Timers in here are measured in that world's
+## playtime, so one left over from a longer run would hold for hours.
+func begin_run() -> void:
+	wrath_event = false
+	trials_done = false
+	has_proxy = false
+	has_saved_spawn = false
+	god_cycles = 0
+	god_standby_until = -1.0
+	god_restrained_until = 0.0
+	god_pacified_until = 0.0
+	suppress_hurt_until = 0.0
+	sugar_rush_until = 0.0
+	_hurt_sfx_t = 0.0
+	board_lock = 0.0
+	locator_until = -1.0
+	locator_targets = []
+	locator_planet = ""
+	eh_log_t = 0.0
+	eh_log_done = false
+	last_death = Vector3.ZERO
+	has_last_death = false
+	host_cfg = HOST_DEFAULTS.duplicate()
+	reset()
 
 func reset() -> void:
 	chem_manual = false

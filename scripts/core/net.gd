@@ -210,7 +210,6 @@ func _req_world(pname: String) -> void:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	player_names[id] = pname
-	var m = get_tree().current_scene
 	# guests land at the WORLD's front door (Home), not the host's
 	# personal beacon -- a host camped on Harold was teleporting every
 	# new friend to Harold
@@ -219,7 +218,7 @@ func _req_world(pname: String) -> void:
 	if hb != null:
 		gsp = hb.center + Vector3.UP * (float(hb.radius) + 2.0)
 	var snap := {
-		"world": m.collect_world() if m and m.has_method("collect_world") else [],
+		"world": Main.here.saver.collect_world() if Main.here != null else [],
 		"playtime": Game.playtime,
 		"spawn": [gsp.x, gsp.y, gsp.z],
 		"spawn_up": [Game.spawn_up.x, Game.spawn_up.y, Game.spawn_up.z],
@@ -250,9 +249,8 @@ func broadcast_monolith(stage: int) -> void:
 func _ev_monolith(stage: int) -> void:
 	# the chain advances for EVERYBODY, tracker triangles included
 	Game.monolith_stage = maxi(Game.monolith_stage, stage)
-	var m = get_tree().current_scene
-	if m and m.has_method("_on_monolith_advanced"):
-		m._on_monolith_advanced()
+	if Main.here != null:
+		Main.here.monuments._on_monolith_advanced()
 
 func broadcast_place(pid: String, pos: Vector3, up: Vector3) -> void:
 	if active and not applying_remote:
@@ -260,12 +258,11 @@ func broadcast_place(pid: String, pos: Vector3, up: Vector3) -> void:
 
 @rpc("any_peer", "reliable")
 func _ev_place(pid: String, pos: Vector3, up: Vector3) -> void:
-	var m = get_tree().current_scene
-	if m and m.has_method("net_place"):
+	if Main.here != null:
 		applying_remote = true
 		var sender := multiplayer.get_remote_sender_id()
 		remote_owner = str(player_names.get(sender, ""))
-		m.net_place(pid, pos, up)
+		Main.here.avatars.net_place(pid, pos, up)
 		applying_remote = false
 
 func broadcast_remove(pos: Vector3) -> void:
@@ -274,10 +271,9 @@ func broadcast_remove(pos: Vector3) -> void:
 
 @rpc("any_peer", "reliable")
 func _ev_remove(pos: Vector3) -> void:
-	var m = get_tree().current_scene
-	if m and m.has_method("net_remove"):
+	if Main.here != null:
 		applying_remote = true
-		m.net_remove(pos)
+		Main.here.avatars.net_remove(pos)
 		applying_remote = false
 
 func broadcast_break(pos: Vector3) -> void:
@@ -286,10 +282,9 @@ func broadcast_break(pos: Vector3) -> void:
 
 @rpc("any_peer", "reliable")
 func _ev_break(pos: Vector3) -> void:
-	var m = get_tree().current_scene
-	if m and m.has_method("net_break"):
+	if Main.here != null:
 		applying_remote = true
-		m.net_break(pos)
+		Main.here.avatars.net_break(pos)
 		applying_remote = false
 
 # ----------------------------------------------------------- PvP damage
@@ -366,11 +361,10 @@ func _datamosh_hit_rpc(idx: int, plan: Array) -> void:
 
 ## Where a peer's avatar stands right now (null if not rendered here).
 func avatar_position(peer_id: int):
-	var cs = get_tree().current_scene
-	if cs == null:
+	if Main.here == null:
 		return null
-	var av = cs.get("_remote_avatars")
-	if av is Dictionary and av.has(peer_id):
+	var av := Main.here.avatars._remote_avatars
+	if av.has(peer_id):
 		var rec = av[peer_id]
 		if rec is Dictionary and is_instance_valid(rec.get("root")):
 			return (rec["root"] as Node3D).global_position

@@ -800,6 +800,7 @@ func _build_title() -> void:
 		var play := Button.new()
 		play.custom_minimum_size = Vector2(500, 50)
 		play.text = "%s   ·   %s" % [Save.slot_name(id), Save.slot_summary(id)]
+		play.disabled = not Save.slot_readable(id)   # opening it would start a blank world over it
 		play.pressed.connect(func() -> void:
 			Save.load_slot(id)
 			get_tree().change_scene_to_file("res://scenes/main.tscn"))

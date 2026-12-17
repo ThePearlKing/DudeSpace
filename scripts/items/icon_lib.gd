@@ -46,9 +46,8 @@ static func _host(tree: SceneTree) -> Node:
 ## exception.)
 static func build_model_world(id: String, tree: SceneTree) -> Node3D:
 	var holder := Node3D.new()
-	var cs = tree.current_scene
-	if cs != null and cs.has_method("_spawn_world_obj"):
-		var real = cs._spawn_world_obj(id)
+	if Main.here != null:
+		var real = PlacedObjects.make(id)
 		if real != null:
 			real.process_mode = Node.PROCESS_MODE_DISABLED
 			holder.add_child(real)

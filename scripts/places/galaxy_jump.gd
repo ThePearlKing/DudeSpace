@@ -127,8 +127,8 @@ func use() -> void:
 func jump_to(dest: String) -> void:
 	if dest == Game.galaxy or not Universe.GALAXIES.has(dest):
 		return
-	var main = get_tree().current_scene
-	if main == null or not main.has_method("collect_world"):
+	var main := Main.here
+	if main == null:
 		return
 	var leaving := Game.galaxy
 	Save.mark_jump_spawn()   # the bed you had HERE, filed with this sky
@@ -138,7 +138,7 @@ func jump_to(dest: String) -> void:
 	for r in get_tree().get_nodes_in_group("rocket"):
 		if not (r is Rocket) or not is_instance_valid(r) or r.piloted:
 			continue
-		if r.global_position.distance_to(main.NEXUS_POS) > 220.0:
+		if r.global_position.distance_to(Main.NEXUS_POS) > 220.0:
 			continue
 		var up: Vector3 = -r.global_transform.basis.z
 		carried.append({
@@ -149,9 +149,9 @@ func jump_to(dest: String) -> void:
 		if r.has_meta("placed_id"):
 			r.remove_meta("placed_id")
 	# 2. this world, as it stands, belongs to the sky we are leaving
-	var here: Array = main.collect_world()
+	var here: Array = main.saver.collect_world()
 	Game.galaxy = dest
-	var land: Vector3 = main.NEXUS_POS + NexusStation.dock_offset(dest)
+	var land: Vector3 = Main.NEXUS_POS + NexusStation.dock_offset(dest)
 	# 3. the ship is put down beside the far station
 	var there: Array = Save.world_for(dest)
 	for c in carried:
@@ -245,10 +245,9 @@ class GalaxyJumpUI:
 		_status.text = "CURRENT SKY:  %s" % Universe.galaxy_label(Game.galaxy)
 		_status.modulate = Color("#9ef7a0")
 		var docked := 0
-		var main = get_tree().current_scene
 		for r in get_tree().get_nodes_in_group("rocket"):
 			if r is Rocket and is_instance_valid(r) and not r.piloted \
-					and r.global_position.distance_to(main.NEXUS_POS) < 220.0:
+					and r.global_position.distance_to(Main.NEXUS_POS) < 220.0:
 				docked += 1
 		for g in Universe.GALAXIES.keys():
 			var gid := str(g)

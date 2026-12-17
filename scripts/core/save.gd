@@ -1,56 +1,47 @@
 extends Node
-## Autoload "Save". Three persistent slots on disk. Each stores the
-## character (colour, shader skin, drawing) plus run progress.
+## Autoload "Save". Which world is loaded and what is in it. Each world
+## is one file under user://worlds plus the dude's painted face.
+## Disk layout: SaveFormat. Safe writing: SaveFile. Old saves: SaveImporter.
+
+const SAVE_DIR := "user://worlds"
 
 var current_slot: int = 0
 var character: Dictionary = {"color": "#3aa0ff", "shader": "none"}
-var ephemeral: bool = false   # tutorial session: never write anything to disk
+var ephemeral: bool = false   # tutorial, guests, test rigs: never touch the disk
 var save_name: String = ""
 var _progress: Dictionary = {}
 
-const SAVE_DIR := "user://saves"
+## True only while a fully restored world is running. Everything in here
+## is read off live globals, so a write at any other moment would file
+## half of one world (or the one before it) under this world's name.
+var live := false
 
 func _ready() -> void:
-	var root := DirAccess.open("user://")
-	if root and not root.dir_exists("saves"):
-		root.make_dir("saves")
-	_migrate_legacy()
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	SaveImporter.run(SAVE_DIR)
 
-## Old fixed slots (slot0-2.json) move into the unlimited system untouched.
-func _migrate_legacy() -> void:
-	for n in 3:
-		var old := "user://slot%d.json" % n
-		if not FileAccess.file_exists(old):
-			continue
-		var id := next_id()
-		var f := FileAccess.open(old, FileAccess.READ)
-		if f:
-			var txt := f.get_as_text()
-			f.close()
-			var parsed = JSON.parse_string(txt)
-			if parsed is Dictionary:
-				parsed["name"] = "SLOT %d" % (n + 1)   # legacy badge of honour
-				txt = JSON.stringify(parsed)
-			var g := FileAccess.open(slot_path(id), FileAccess.WRITE)
-			if g:
-				g.store_string(txt)
-				g.close()
-			DirAccess.remove_absolute(old)
-		var oldp := "user://slot%d_paint.png" % n
-		if FileAccess.file_exists(oldp):
-			DirAccess.rename_absolute(oldp, paint_path(id))
-	# backfill: saves migrated before naming existed get their legacy name
-	for id2 in list_saves():
-		var d := _read(id2)
-		if not d.is_empty() and not d.has("name"):
-			d["name"] = "SLOT %d" % (int(id2) + 1)
-			_write(id2, d)
+## A different world is being opened: nothing the last one left in here
+## may follow it in.
+func _open_session() -> void:
+	live = false
+	snaps = []
+	world_objs = []
+	_world_set = false
+	_last_pos = []
+	_last_in_rocket = false
+	_last_hyper = false
+	_last_mk2 = false
+	_last_nuc = false
+	_last_edgew = false
+	_last_vel = Vector3.ZERO
+	_last_hyperq = 4.0
+	set_pet(false)
 
 func slot_path(n: int) -> String:
-	return "%s/save_%d.json" % [SAVE_DIR, n]
+	return "%s/world_%d.json" % [SAVE_DIR, n]
 
 func paint_path(n: int) -> String:
-	return "%s/save_%d_paint.png" % [SAVE_DIR, n]
+	return "%s/world_%d_paint.png" % [SAVE_DIR, n]
 
 ## Every save id on disk, in order.
 func list_saves() -> Array:
@@ -59,8 +50,8 @@ func list_saves() -> Array:
 	if d == null:
 		return out
 	for f in d.get_files():
-		if f.begins_with("save_") and f.ends_with(".json"):
-			out.append(int(f.trim_prefix("save_").trim_suffix(".json")))
+		if f.begins_with("world_") and f.ends_with(".json"):
+			out.append(int(f.trim_prefix("world_").trim_suffix(".json")))
 	out.sort()
 	return out
 
@@ -75,50 +66,48 @@ func slot_summary(n: int) -> String:
 	if not slot_exists(n):
 		return "— empty —"
 	var d := _read(n)
+	if d.is_empty():
+		return "DAMAGED"
 	var s := "coins %d · score %d" % [int(d.get("coins", 0)), int(d.get("score", 0))]
 	if bool(d.get("cheated", false)):
 		s += " · ILLEGITIMATE"
 	return s
 
+func slot_readable(n: int) -> bool:
+	return not _read(n).is_empty()
+
+var _seen: Dictionary = {}   # slot -> {"at": file time, "data": ...}
+
+## The title screen asks about every world several times over; a file
+## that has not changed is not parsed twice.
 func _read(n: int) -> Dictionary:
-	if not slot_exists(n):
-		return {}
-	var f := FileAccess.open(slot_path(n), FileAccess.READ)
-	if f == null:
-		return {}
-	var txt := f.get_as_text()
-	f.close()
-	var parsed = JSON.parse_string(txt)
-	return parsed if parsed is Dictionary else {}
+	var path := slot_path(n)
+	var at := FileAccess.get_modified_time(path) if slot_exists(n) else 0
+	if not _seen.has(n) or _seen[n]["at"] != at:
+		_seen[n] = {"at": at, "data": SaveFile.read(path)}
+	return _seen[n]["data"]
 
 var _backed: Dictionary = {}   # slots already backed up this session
 
 func _write(n: int, d: Dictionary) -> void:
-	# first write of the session: keep yesterday's file as .bak so a bad
-	# load can NEVER destroy a base beyond recovery
-	if not _backed.has(n) and FileAccess.file_exists(slot_path(n)):
-		var src := FileAccess.open(slot_path(n), FileAccess.READ)
-		if src:
-			var bak := FileAccess.open(slot_path(n) + ".bak", FileAccess.WRITE)
-			if bak:
-				bak.store_string(src.get_as_text())
-				bak.close()
-			src.close()
-		_backed[n] = true
 	if ephemeral:
-		return   # tutorial session: nothing ever touches disk
-	var f := FileAccess.open(slot_path(n), FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(d))
-		f.close()
+		return
+	_seen.erase(n)
+	# first write of the session keeps yesterday's file beside it
+	if not _backed.has(n) and slot_exists(n):
+		SaveFile.back_up(slot_path(n))
+	_backed[n] = true
+	SaveFile.write(slot_path(n), d)
 
 func load_slot(n: int) -> void:
+	_open_session()
 	current_slot = n
-	_progress = _read(n)
+	_progress = _read(n).duplicate(true)
 	character = _progress.get("character", {"color": "#3aa0ff", "shader": "none"})
 	save_name = str(_progress.get("name", "SAVE %d" % n))
 
 func new_slot(n: int, char_data: Dictionary, sname: String = "") -> void:
+	_open_session()
 	current_slot = n
 	character = char_data
 	save_name = sname if sname.strip_edges() != "" else "Dude %d" % (n + 1)
@@ -201,6 +190,7 @@ func build_player_blob() -> Dictionary:
 ## Guest joining a LAN server: boot into the HOST's world snapshot.
 ## Ephemeral -- this machine's disk is never touched.
 func begin_guest_session(snap: Dictionary, blob: Dictionary) -> void:
+	_open_session()
 	ephemeral = true
 	Game.galaxy = "milky"   # LAN sessions live in one sky; the jump is
 							# refused while a session is up
@@ -381,6 +371,17 @@ func apply_progress() -> void:
 	if ld is Array and (ld as Array).size() == 3:
 		Game.last_death = Vector3(float(ld[0]), float(ld[1]), float(ld[2]))
 	Game.has_last_death = bool(_progress.get("has_last_death", false))
+	# until the world reports its own, the next write repeats what we read
+	var pp = saved_pos()
+	_last_pos = [pp.x, pp.y, pp.z] if pp != null else []
+	_last_in_rocket = was_in_rocket()
+	_last_hyper = was_hyper()
+	_last_mk2 = was_mk2()
+	_last_nuc = was_nuclear()
+	_last_edgew = edge_won()
+	_last_vel = rocket_vel()
+	_last_hyperq = hyper_charge()
+	set_pet(had_pet(), pet_genome(), pet_stay())
 	Inventory.changed.emit()
 	Game.changed.emit()
 
@@ -410,6 +411,8 @@ func saved_pos() -> Variant:
 	return null
 
 func save_progress() -> void:
+	if not live:
+		return
 	# (player pos supplied by Main via set_player_pos)
 	# THE OTHER GALAXY RIDES ALONG. save_progress rebuilds the whole
 	# dictionary from the live game, and the live game only knows the
@@ -572,17 +575,20 @@ func edge_won() -> bool:
 ## Give a world a new name without touching anything else in it.
 func rename_slot(n: int, new_name: String) -> void:
 	new_name = new_name.strip_edges()
-	if new_name == "" or not slot_exists(n):
+	var d := _read(n).duplicate()
+	if new_name == "" or d.is_empty():
 		return
-	var d := _read(n)
 	d["name"] = new_name
-	var f := FileAccess.open(slot_path(n), FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(d))
+	_write(n, d)
 	if current_slot == n:
 		save_name = new_name
 
 func delete_slot(n: int) -> void:
+	if ephemeral:
+		return
+	if n == current_slot:
+		live = false   # an erased world must not be autosaved back into being
+	_seen.erase(n)
 	if slot_exists(n):
 		DirAccess.remove_absolute(slot_path(n))
 	if FileAccess.file_exists(paint_path(n)):

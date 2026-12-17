@@ -201,11 +201,8 @@ func try_feed() -> void:
 	activate()
 
 func _flash(t: String) -> void:
-	var m9 = get_tree().current_scene
-	if m9 != null:
-		var h9 = m9.get("_hud")
-		if h9 != null:
-			h9.flash(t)
+	if Main.here != null and Main.here._hud != null:
+		Main.here._hud.flash(t)
 
 ## THE SEQUENCE. Runs on the monolith's own planet, ~26 seconds.
 func activate() -> void:
@@ -287,14 +284,14 @@ func activate() -> void:
 	sp.play()
 	# 4. the sky CRACKS the moment the stone starts down -- but the
 	# shard explosion holds its fuse until just after the drop lands
-	var m0 = get_tree().current_scene
-	if stage < 7 and m0 != null and m0.has_method("sky_show"):
-		m0.sky_show(col, stage, true, 15.0)
-	elif stage == 7 and m0 != null and m0.has_method("sky_shatter"):
+	var m0 := Main.here
+	if stage < 7 and m0 != null:
+		m0.sky_show.sky_show(col, stage, true, 15.0)
+	elif stage == 7 and m0 != null:
 		# the ending starts like every other link: cracks arrive as the
 		# stone starts down. Its 17s build-up outlasts the 14s descent,
 		# so only the EXPLOSION lands after the stele is in the floor.
-		m0.sky_shatter()
+		m0.sky_show.sky_shatter()
 	# 5. the monolith lowers into the ground while the sky splinters
 	if _root != null:
 		var twl := create_tween()
@@ -386,17 +383,15 @@ func activate() -> void:
 	Game.anger(10.0 + 8.0 * float(stage))
 	_flash("the %s stone remembers" % ["yellow", "lime", "orange", "blue",
 		"red", "pink", "cyan", "white"][stage])
-	var m9 = get_tree().current_scene
-	if m9 != null and m9.has_method("_on_monolith_advanced"):
-		m9._on_monolith_advanced()
+	if Main.here != null:
+		Main.here.monuments._on_monolith_advanced()
 	_busy = false
 
 ## CHEAT/demo: only the sky show -- both triangle shells + the cracks,
 ## thirty seconds, then gone (the node frees itself).
 func sky_only(col: Color) -> void:
-	var m0 = get_tree().current_scene
-	if m0 != null and m0.has_method("sky_show"):
-		m0.sky_show(col, stage, false)
+	if Main.here != null:
+		Main.here.sky_show.sky_show(col, stage, false)
 	queue_free()
 
 ## the flat 2D planet pictogram: outline ring, three latitude bands,
@@ -500,7 +495,4 @@ func _floor_glyph(top: Vector3, bas: Basis, col: Color) -> void:
 		Game.MONO_PLANETS[stage + 1] if stage + 1 < 8 else "")
 
 func _env() -> Environment:
-	for c in get_tree().current_scene.get_children():
-		if c is WorldEnvironment:
-			return (c as WorldEnvironment).environment
-	return null
+	return Main.here.sky._env_ref if Main.here != null else null

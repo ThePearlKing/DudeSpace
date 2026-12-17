@@ -384,9 +384,8 @@ func _open_cheats() -> void:
 	grow.add_child(anger)
 	col.add_child(_btn("Summon UFO trader", func() -> void:
 		Game.cheated = true
-		var cs := get_tree().current_scene
-		if cs and cs.has_method("summon_ufo"):
-			cs.summon_ufo()))
+		if Main.here != null:
+			Main.here.events.summon_ufo()))
 	col.add_child(_btn("Teleport to planet…", _open_tp))
 	col.add_child(_btn("Monolith cheats…  ⚠ SPOILERS", _open_mono))
 	col.add_child(_btn("Back", func() -> void:
@@ -425,11 +424,9 @@ func _open_mono() -> void:
 	warn.modulate = Color("#ff5a5a")
 	col.add_child(warn)
 	var msync := func() -> void:
-		var cs := get_tree().current_scene
-		if cs and cs.has_method("_on_monolith_advanced"):
-			cs._on_monolith_advanced()
-		if cs and cs.has_method("_monolith_snap"):
-			cs._monolith_snap()
+		if Main.here != null:
+			Main.here.monuments._on_monolith_advanced()
+			Main.here.monuments._monolith_snap()
 	col.add_child(_btn("Activate every built monolith", func() -> void:
 		Game.cheated = true
 		Game.monolith_stage = 2
@@ -451,9 +448,8 @@ func _open_mono() -> void:
 		Sfx.play("click")))
 	col.add_child(_btn("Clear sky effects", func() -> void:
 		Game.cheated = true
-		var cs := get_tree().current_scene
-		if cs and cs.has_method("mono_sky_clear"):
-			cs.mono_sky_clear()
+		if Main.here != null:
+			Main.here.sky_show.mono_sky_clear()
 		Sfx.play("click")))
 	var sk := Label.new()
 	sk.text = "SET monolith progress (1-7 = links done + that sky;\n8 = BREAK THE UNIVERSE for real):"
@@ -473,25 +469,24 @@ func _open_mono() -> void:
 			# these SET progress now: button N = N links done. 1 raises
 			# the Earth stele and nothing else; 8 is the real end.
 			Game.monolith_stage = idx + 1
-			var cs := get_tree().current_scene
 			if idx == 7:
 				# THE sequence: white cracks arrive and worsen for
 				# seventeen seconds -- and THEN it blows. Shatter first,
 				# sync after, so the lattice never pre-flashes.
-				if cs and cs.has_method("sky_shatter"):
-					cs.sky_shatter()
+				if Main.here != null:
+					Main.here.sky_show.sky_shatter()
 				msync.call()
 			else:
 				msync.call()
-				if cs and cs.has_method("mono_sky_demo"):
-					cs.mono_sky_demo(idx)
+				if Main.here != null:
+					Main.here.sky_show.mono_sky_demo(idx)
 			Sfx.play("warp", -12.0))
 		srow.add_child(sb2)
 	col.add_child(_btn("Toggle universe boundary lattice", func() -> void:
 		Game.cheated = true
-		var cs := get_tree().current_scene
-		if cs and "_boundary_mesh" in cs and cs._boundary_mesh != null:
-			cs._boundary_mesh.visible = not cs._boundary_mesh.visible
+		if Main.here != null and Main.here.edge._boundary_mesh != null:
+			var lattice := Main.here.edge._boundary_mesh
+			lattice.visible = not lattice.visible
 		Sfx.play("click")))
 	col.add_child(_btn("Back", func() -> void:
 		_mono.visible = false
@@ -626,35 +621,9 @@ func _quit_title() -> void:
 	# the engines do not follow you to the title screen
 	Sfx.engine(false)
 	Sfx.alien_engine(false)
-	# pet state, fresh -- not whatever the last autosave happened to see
-	var petq = get_tree().get_first_node_in_group("pet")
-	if petq != null and is_instance_valid(petq):
-		Save.set_pet(true, petq.genome, petq.staying)
-	else:
-		Save.set_pet(false)
-	# save the EXACT spot, not the last 5s autosave -- and the FLOWN
-	# ship, not whichever parked hull joined the group first
-	var n: Node = null
-	if Game.mode == Game.Mode.IN_ROCKET:
-		for r9 in get_tree().get_nodes_in_group("rocket"):
-			if r9 is Rocket and r9.piloted:
-				n = r9
-				break
-	if n == null:
-		var g := "rocket" if Game.mode == Game.Mode.IN_ROCKET else "player"
-		n = get_tree().get_first_node_in_group(g)
-	if n:
-		Save.set_player_pos(n.global_position, Game.mode == Game.Mode.IN_ROCKET,
-			n.hyperdrive if n is Rocket else false,
-			n.mk2 if n is Rocket else false,
-			n.vel if n is Rocket else Vector3.ZERO,
-			n.hyper_charge if n is Rocket else 4.0,
-			n.nuclear if n is Rocket else false,
-			n.edge_won if n is Rocket else false)
-	var cs := get_tree().current_scene
-	if cs and cs.has_method("collect_world") and cs.get("_world_load_ok"):
-		Save.set_world(cs.collect_world())
-	Save.save_progress()
+	# the EXACT state, not whatever the last autosave happened to see
+	if Main.here != null:
+		Main.here.saver.save_now()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

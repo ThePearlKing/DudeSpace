@@ -172,11 +172,10 @@ class _MapView extends Control:
 			draw_string(font, sp + Vector2(rad + 4, 4), b.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.8))
 
 		# mine + colony mouths: small rings on their planets
-		var cs9 = get_tree().current_scene
-		if cs9 != null:
-			for dspec in [["MINE_DIRS", Color("#ffcf40", 0.75)],
-					["COLONY_DIRS", Color("#33ff99", 0.75)]]:
-				var dd9 = cs9.get(str(dspec[0]))
+		if Main.here != null:
+			for dspec in [[Main.here.mines.MINE_DIRS, Color("#ffcf40", 0.75)],
+					[Main.here.COLONY_DIRS, Color("#33ff99", 0.75)]]:
+				var dd9 = dspec[0]
 				if dd9 is Dictionary:
 					for bn in dd9:
 						var bb9 = Universe.body_named(str(bn))

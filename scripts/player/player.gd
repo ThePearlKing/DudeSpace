@@ -121,8 +121,7 @@ func _ready() -> void:
 			_apply_body_vis())
 	# grab the mouse ONLY once the loading screen is gone -- capturing
 	# mid-boot fails on X11 (NO GRAB) because the window isn't ready
-	var cs9 = get_tree().current_scene
-	if cs9 == null or cs9.get("_load_layer") == null:
+	if Main.here == null or Main.here._load_layer == null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# dying REMEMBERS the spot; it does not paint it on your screen.
 	# If you want to go back for your things, ask the locator for LAST
@@ -726,9 +725,8 @@ func _machine_ghost_size(kind: String) -> Vector3:
 	match kind:
 		"bench": return Vector3(1.9, 1.1, 0.7)
 		"nterm": return Vector3(1.1, 1.7, 0.6)
-	var cs = get_tree().current_scene
-	if cs != null and cs.has_method("_spawn_world_obj"):
-		var probe = cs._spawn_world_obj(kind)
+	if Main.here != null:
+		var probe = PlacedObjects.make(kind)
 		if probe != null:
 			var sz := Vector3(1.4, 1.4, 1.4)
 			if "box_size" in probe:
@@ -1041,9 +1039,8 @@ func _confirm_ghost() -> void:
 						hudm.flash("can't place machines inside a planet")
 					_cancel_ghost()
 					return
-				var cs9 = get_tree().current_scene
-				if cs9 != null and cs9.has_method("_spawn_world_obj"):
-					tn = cs9._spawn_world_obj(_ghost_kind)
+				if Main.here != null:
+					tn = PlacedObjects.make(_ghost_kind)
 				if tn == null:
 					Sfx.play("denied")
 					_cancel_ghost()
@@ -1183,9 +1180,8 @@ func _physics_process(delta: float) -> void:
 			return
 	# passenger seat: glued to the pilot's synced rocket, no physics of ours
 	if riding_peer != -1:
-		var cs9 = get_tree().current_scene
-		var in_rk: bool = cs9 != null and cs9.has_method("peer_in_rocket") \
-			and cs9.peer_in_rocket(riding_peer)
+		var in_rk: bool = Main.here != null \
+			and Main.here.avatars.peer_in_rocket(riding_peer)
 		if not Net.active or not Net.player_pos.has(riding_peer) or not in_rk:
 			# pilot landed (or vanished): the ride is over, gently
 			riding_peer = -1
@@ -1196,7 +1192,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			# seat ON the rocket's hull, not the pilot's head. Two seats
 			# on a 2.0: side by side.
-			var rtf = cs9.peer_rocket_tf(riding_peer)
+			var rtf = Main.here.avatars.peer_rocket_tf(riding_peer)
 			var seat_up: Vector3 = Net.player_ups.get(riding_peer, Vector3.UP)
 			var lat := 0.0
 			if Net.rider_count(riding_peer) > 1:
@@ -1587,10 +1583,9 @@ const HELD_MACHINE_IDS := ["chest", "furnace", "coinifier", "autominer",
 func _held_machine(id: String) -> bool:
 	if not HELD_MACHINE_IDS.has(id):
 		return false
-	var cs := get_tree().current_scene
-	if cs == null or not cs.has_method("_spawn_world_obj"):
+	if Main.here == null:
 		return false
-	var mach: Node3D = cs._spawn_world_obj(id)
+	var mach := PlacedObjects.make(id)
 	if mach == null:
 		return false
 	mach.process_mode = Node.PROCESS_MODE_DISABLED   # a model, not a machine
@@ -3342,10 +3337,9 @@ func locate(mode: int) -> void:
 				targets = [u.global_position]
 		4:
 			label = "MINE ENTRANCE"
-			var cs2 := get_tree().current_scene
-			if cs2 and cs2.has_method("mine_positions"):
+			if Main.here != null:
 				var best4 := 1e18
-				for mpos in cs2.mine_positions():
+				for mpos in Main.here.mines.mine_positions():
 					var d5: float = global_position.distance_squared_to(mpos)
 					if d5 < best4:
 						best4 = d5
@@ -3357,10 +3351,8 @@ func locate(mode: int) -> void:
 				targets = [c4.global_position]
 		3:
 			label = "TIME RIFT"
-			var cs := get_tree().current_scene
-			var rifts = cs.get("_rifts") if cs else null
-			if rifts is Array:
-				for r in rifts:
+			if Main.here != null:
+				for r in Main.here.rifts._rifts:
 					targets.append(r)
 		7:
 			label = "NEXUS STATION"

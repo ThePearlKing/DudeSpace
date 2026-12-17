@@ -170,9 +170,8 @@ func use(player: Player) -> void:
 				term.open()
 			return
 		"trials":
-			var main := get_tree().current_scene
-			if main and main.has_method("start_trials"):
-				main.start_trials()
+			if Main.here != null:
+				Main.here.temple.start_trials()
 			return
 
 	# --- teleport flow ---

@@ -1818,11 +1818,8 @@ func _cockpit_dress() -> void:
 		lever.rotation = Vector3.ZERO
 		lever.rotate_object_local(Vector3(0, 0, 1), [-0.5, 0.0, 0.5][_clk_idx])
 		Sfx.play("click", -8.0)
-		var m9 = get_tree().current_scene
-		if m9 != null:
-			var h9 = m9.get("_hud")
-			if h9 != null:
-				h9.flash("PLANET CLOCK x%.1f" % spd))
+		if Main.here != null and Main.here._hud != null:
+				Main.here._hud.flash("PLANET CLOCK x%.1f" % spd))
 	_sign("OVERCLOCK", ab0, _C + au * (_rF + 3.0), Vector3(2.4, 0, 0), 180.0)
 	var oinf := Label3D.new()
 	oinf.text = "PLANET SHADER CLOCK: x0.3 / x1 / x3"
@@ -2895,11 +2892,8 @@ func _hud_flash(t: String) -> void:
 	# meant nothing to a player half a universe away
 	if not _on_site():
 		return
-	var m9 = get_tree().current_scene
-	if m9 != null:
-		var h9 = m9.get("_hud")
-		if h9 != null:
-			h9.flash(t)
+	if Main.here != null and Main.here._hud != null:
+		Main.here._hud.flash(t)
 
 func _room_aquarium(fb: Basis, up: Vector3, cx: float, s: float) -> void:
 	# a full-wall tank: fluid-glow backdrop, glass front, live fish.

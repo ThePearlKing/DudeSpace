@@ -222,9 +222,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_render_victory()
 			Sfx.play("learn")
 			Game.door_open = true
-			var main := get_tree().current_scene
-			if main and main.has_method("open_temple_door"):
-				main.open_temple_door()
+			if Main.here != null:
+				Main.here.temple.open_temple_door()
 			_mode = "shell"
 			_input.editable = true
 			_input.grab_focus()

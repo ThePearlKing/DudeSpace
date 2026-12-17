@@ -432,10 +432,9 @@ func _process(delta: float) -> void:
 	var pplayer = get_tree().get_first_node_in_group("player")
 	var ride_txt := ""
 	if pplayer != null and "riding_peer" in pplayer and pplayer.riding_peer != -1:
-		var cs8 = get_tree().current_scene
 		var w8 := 1.0
-		if cs8 != null and cs8.has_method("peer_warp"):
-			w8 = cs8.peer_warp(pplayer.riding_peer)
+		if Main.here != null:
+			w8 = Main.here.avatars.peer_warp(pplayer.riding_peer)
 		ride_txt = "PASSENGER · pilot: %s" \
 			% str(Net.player_names.get(pplayer.riding_peer, "?"))
 		if w8 > 1.0:
