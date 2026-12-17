@@ -1139,9 +1139,8 @@ func _process(delta: float) -> void:
 				if not _cooking_say:
 					_cooking_say = true
 					var prof: Dictionary = r["voice"]
-					WorkerThreadPool.add_task(func() -> void:
-						var w = HumanVoice.render(line, prof)
-						_say_ready.call_deferred(r, w))
+					Background.run(self, HumanVoice.render.bind(line, prof),
+						_say_ready.bind(r))
 		else:
 			if lbl.text != "":
 				lbl.text = ""
@@ -1245,13 +1244,12 @@ func resident_hit(i: int) -> void:
 		r["full"] = line
 		var prof: Dictionary = r["voice"]
 		_cooking_say = true
-		WorkerThreadPool.add_task(func() -> void:
-			var w = HumanVoice.render(line, prof)
-			_say_ready.call_deferred(r, w))
+		Background.run(self, HumanVoice.render.bind(line, prof),
+			_say_ready.bind(r))
 
 var _cooking_say := false
 
-func _say_ready(r: Dictionary, wav) -> void:
+func _say_ready(wav, r: Dictionary) -> void:
 	_cooking_say = false
 	if Game.quitting or wav == null:
 		return

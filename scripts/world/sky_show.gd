@@ -1,5 +1,5 @@
 class_name SkyShow
-extends WorldPart
+extends Part
 ## The monolith ceremonies: the cracking sky and the shatter.
 
 var main: Main

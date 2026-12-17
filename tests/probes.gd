@@ -1,5 +1,5 @@
 class_name Probes
-extends WorldPart
+extends Part
 ## Headless test rigs, one per CTD_TEST number. Never loaded in a normal run.
 
 var main: Main
@@ -146,8 +146,16 @@ func _apple_test() -> void:
 	ap.global_position = p.global_position + Vector3(10, 0, 0)
 	for i in 80:
 		await get_tree().create_timer(0.25).timeout
-		if not is_instance_valid(hum):
+		if not is_instance_valid(hum) or not is_instance_valid(witness):
 			break
+	# either of them may get to the apple first; the other one saw it
+	if not is_instance_valid(witness) and is_instance_valid(hum):
+		witness = hum
+		hum = null
+	if not is_instance_valid(witness):
+		print("APPLETEST took both of them, nobody left to ask")
+		get_tree().quit()
+		return
 	var meat := 0
 	for d in get_tree().get_nodes_in_group("itemdrop"):
 		if d is ItemDrop and d.id == "meat":
@@ -657,7 +665,7 @@ func _harold_test() -> void:
 		Vector3(c.x - hx - 1.5, fy + 1.4, c.z - 2.0))
 	print("HAROLD shelf blocks doorway: hit %.2f (< %.2f) %s" % [
 		d1, hx + 0.6, "PASS" if d1 >= 0.0 and d1 < hx + 0.6 else "FAIL"])
-	hh._harold_open_shelf()
+	hh.harold._harold_open_shelf()
 	await get_tree().create_timer(3.0).timeout
 	# 2. shelf open: the same ray now reaches into the corridor
 	var d2: float = cast.call(Vector3(c.x, fy + 1.4, c.z - 2.0),
@@ -677,16 +685,16 @@ func _harold_test() -> void:
 	print("HAROLD riddle room floored: hit %.2f (must hit) %s" % [
 		d4, "PASS" if d4 >= 0.0 else "FAIL"])
 	# 5. the riddle accepts its answer and the wall opens
-	var want: String = House.RIDDLE_ITEMS[int(absi(Game.world_seed)) % 5]
+	var want: String = HaroldSecret.RIDDLE_ITEMS[int(absi(Game.world_seed)) % 5]
 	Inventory.add_res(want, 1)
-	hh._harold_try_slot()
+	hh.harold._harold_try_slot()
 	print("HAROLD riddle solved with %s: wall_open=%s %s" % [
 		want, str(Game.lime_wall_open),
 		"PASS" if Game.lime_wall_open else "FAIL"])
 	# 6. the prize is real and taking it works
 	var lt9: Node = null
 	for ch in hh._iroot.get_children():
-		if ch is House.LimeTetra:
+		if ch is HaroldSecret.LimeTetra:
 			lt9 = ch
 	if lt9 != null:
 		lt9.use()
@@ -702,7 +710,7 @@ func _harold_test() -> void:
 	print("HAROLD walk path: hit %.1f (expect 9.0-10.4 = far wall) %s" % [
 		dwalk, "PASS" if dwalk > 8.9 and dwalk < 10.5 else "FAIL"])
 	var bkc := 0
-	for ch2 in hh._hshelf.get_children():
+	for ch2 in hh.harold._hshelf.get_children():
 		if ch2 is MeshInstance3D:
 			bkc += 1
 	print("HAROLD shelf meshes: %d (expect 70+) %s" % [bkc,
@@ -1462,10 +1470,12 @@ func _synth_test() -> void:
 		all_eng._block()
 	# draw every panel once: a widget with no drawing shows up as a blank
 	var dummy := Control.new()
+	dummy.draw.connect(func() -> void:
+		for mi1 in all_eng.mods.size():
+			SynthPaint.draw_module(dummy, all_eng.mods[mi1], Vector2.ZERO, 3.0,
+				all_eng, mi1))
 	main.add_child(dummy)
-	for mi1 in all_eng.mods.size():
-		SynthPaint.draw_module(dummy, all_eng.mods[mi1], Vector2.ZERO, 3.0,
-			all_eng, mi1)
+	await dummy.draw
 	dummy.queue_free()
 	print("SYNTHTEST widgets with NO drawing: ", SynthPaint.undrawn.keys(),
 		"   <-- BLANK PANELS" if SynthPaint.undrawn.size() > 0 else "   (all drawn)")
@@ -2340,7 +2350,7 @@ func _chem_test() -> void:
 		var k9 := str((Mats.all()[mid] as Dictionary).get("kind", ""))
 		if not (k9 in ["liquid", "gas", "solid"]):
 			continue
-		var hand_m: Node3D = p.model_for(str(mid))
+		var hand_m: Node3D = p.hands.model_for(str(mid))
 		var icon_m: Node3D = IconLib.build_model(str(mid), get_tree())
 		if hand_m.get_child_count() < 3 or icon_m.get_child_count() < 3:
 			thin.append([str(mid), hand_m.get_child_count(),
@@ -2490,6 +2500,10 @@ func _sloom_test() -> void:
 ## they do, and the slime behaves like quicksand -- you sink, you slow
 ## down, it drains you, and struggling gets you back out.
 func _slime_test() -> void:
+	if Universe.galaxy != "sloom":
+		print("SLIME needs CTD_GALAXY=sloom")
+		get_tree().quit()
+		return
 	await get_tree().create_timer(2.0).timeout
 	var core = Universe.body_named("Eughe")
 	var cont = Universe.eughe_shelves[0] \
@@ -3676,7 +3690,7 @@ function _draw() cls(0) drawall() end
 		float(Time.get_ticks_usec() - t4) / 30000.0])
 	# --- holding the machine must cost nothing: a held copy is a MODEL
 	var t9 := Time.get_ticks_usec()
-	var held_model: Node3D = p.model_for("arcade")
+	var held_model: Node3D = p.hands.model_for("arcade")
 	var build_us := Time.get_ticks_usec() - t9
 	main.add_child(held_model)
 	await get_tree().process_frame
@@ -3692,7 +3706,7 @@ function _draw() cls(0) drawall() end
 	var thin_items: Array = []
 	for iid in ["arcade", "discmaker", "floppy", "floppy_data", "arcboard",
 			"arcsmooth"]:
-		var hm: Node3D = p.model_for(iid)
+		var hm: Node3D = p.hands.model_for(iid)
 		var im: Node3D = IconLib.build_model(iid, get_tree())
 		# a machine builds its parts in _ready, so the model has to be in
 		# the tree before it is worth counting -- which is exactly what

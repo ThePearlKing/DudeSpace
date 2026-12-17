@@ -1,5 +1,5 @@
 class_name Mines
-extends WorldPart
+extends Part
 ## Ore, crates and the mine shafts, and how they all grow back.
 
 var main: Main

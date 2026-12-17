@@ -730,9 +730,7 @@ func _serve(builder: Callable, clock_sync: bool) -> bool:
 		_cooking = true
 		var idx := _cur_station
 		var cl := _cook_line
-		WorkerThreadPool.add_task(func() -> void:
-			var wav: AudioStreamWAV = builder.call()
-			_deliver.call_deferred(wav, idx, cl))
+		Background.run(self, builder, _deliver.bind(idx, cl))
 	return false
 
 func _deliver(wav: AudioStreamWAV, idx: int, cl: String = "") -> void:

@@ -1,5 +1,5 @@
 class_name WorldEvents
-extends WorldPart
+extends Part
 ## Things that turn up on their own: invaders, stalkers, the saucer, new neighbours.
 
 var main: Main

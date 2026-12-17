@@ -1,5 +1,5 @@
 class_name TempleTrial
-extends WorldPart
+extends Part
 ## Euclid's temple door and the trial behind it.
 
 var main: Main

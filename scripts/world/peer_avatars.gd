@@ -1,5 +1,5 @@
 class_name PeerAvatars
-extends WorldPart
+extends Part
 ## Other players on LAN: their bodies, their rockets, and mirroring what they build and break.
 
 var main: Main

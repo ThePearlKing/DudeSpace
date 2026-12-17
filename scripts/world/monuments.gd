@@ -1,5 +1,5 @@
 class_name Monuments
-extends WorldPart
+extends Part
 ## The monolith chain: the steles, their glyphs, and who has risen.
 
 var main: Main

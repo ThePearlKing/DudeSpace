@@ -58,8 +58,8 @@ func _ready() -> void:
 		b.mouse_exited.connect(func() -> void: b.modulate = Color(1, 1, 1))
 		b.pressed.connect(func() -> void:
 			var p := get_tree().get_first_node_in_group("player")
-			if p and p.has_method("locate"):
-				p.locate(idx)
+			if p and p is Player:
+				p.finder.locate(idx)
 			close_ui())
 		col.add_child(b)
 
@@ -79,8 +79,8 @@ func _ready() -> void:
 				hudl.flash("RIGHT-CLICK a planet on the map to locate it (30s)")
 			mp.open_select(func(b) -> void:
 				var p := get_tree().get_first_node_in_group("player")
-				if p and p.has_method("locate_planet"):
-					p.locate_planet(b)))
+				if p and p is Player:
+					p.finder.locate_planet(b)))
 	col.add_child(pb)
 
 	_status = Label.new()

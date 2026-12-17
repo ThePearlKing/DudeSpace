@@ -1,5 +1,5 @@
 class_name Soundtrack
-extends WorldPart
+extends Part
 ## Background music that drifts in and out, and yields to radios and synths.
 
 var main: Main

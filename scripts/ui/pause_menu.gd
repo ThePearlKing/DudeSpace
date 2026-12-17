@@ -176,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# placement hologram up? Esc cancels the construction, not the game
 		var pl = get_tree().get_first_node_in_group("player")
 		if pl != null and "_ghost" in pl and pl._ghost != null:
-			pl.hush_ghost()   # cancel AND keep it down, so the next Esc opens this menu
+			pl.builder.hush_ghost()   # cancel AND keep it down, so the next Esc opens this menu
 			Sfx.play("click", -18.0)
 			get_viewport().set_input_as_handled()
 			return
@@ -438,7 +438,7 @@ func _open_mono() -> void:
 		Game.lime_taken = false
 		for hh9 in get_tree().get_nodes_in_group("house"):
 			if hh9 is House and hh9.harolds:
-				hh9.harold_reset()
+				hh9.harold.harold_reset()
 		Save.save_progress()
 		Sfx.play("click")))
 	col.add_child(_btn("Reset ALL monolith progress", func() -> void:

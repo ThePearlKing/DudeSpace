@@ -1,5 +1,5 @@
 class_name WorldSaver
-extends WorldPart
+extends Part
 ## Everything you placed, to a list and back.
 
 var main: Main

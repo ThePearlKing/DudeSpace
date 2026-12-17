@@ -1,5 +1,5 @@
 class_name TimeRifts
-extends WorldPart
+extends Part
 ## The invisible rifts and the minute-by-minute past they send you to.
 
 var main: Main

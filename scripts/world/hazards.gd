@@ -1,5 +1,5 @@
 class_name Hazards
-extends WorldPart
+extends Part
 ## Suns, gas giants, black holes and lava.
 
 var main: Main

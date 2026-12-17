@@ -1,5 +1,5 @@
 class_name UniverseEdge
-extends WorldPart
+extends Part
 ## The end of the universe: boundary lattice, the white, the dark, and what pushes back.
 
 var main: Main

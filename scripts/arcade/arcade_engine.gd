@@ -26,7 +26,10 @@ const FIELDS := ["x", "y", "w", "h", "vx", "vy", "ax", "ay", "spr", "sw", "sh",
 	"grounded", "alive", "layer", "visible", "anim", "afps", "aframe",
 	"maxvx", "maxvy", "hitw", "hith", "ox", "oy"]
 
-var con = null                       # ArcadeConsole
+var con:                             # ArcadeConsole, which owns this engine
+	get: return _con.get_ref() if _con != null else null
+	set(c): _con = weakref(c)
+var _con: WeakRef = null
 var ents: Array = []                 # Array[LuaVM.Table]
 var gravity: float = 0.0
 var drag: float = 1.0

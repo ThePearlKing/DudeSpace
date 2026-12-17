@@ -1,5 +1,5 @@
 class_name PlanetContent
-extends WorldPart
+extends Part
 ## Decides what lives on each planet.
 
 var main: Main

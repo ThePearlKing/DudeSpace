@@ -1,5 +1,5 @@
 class_name PlanetProps
-extends WorldPart
+extends Part
 ## The individual things content is made of: buildings, trees, spikes, craters, vents.
 
 var main: Main

@@ -1,5 +1,5 @@
 class_name PlanetBuilder
-extends WorldPart
+extends Part
 ## Turns a Universe.Body into ground you can stand on.
 
 var main: Main

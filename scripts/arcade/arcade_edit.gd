@@ -17,7 +17,10 @@ const T_INFO := 4
 const TABS := ["CODE", "SPRITE", "MAP", "SOUND", "CART"]
 
 var con: ArcadeConsole
-var shell: ArcadeShell
+var shell: ArcadeShell:          # which owns this workshop
+	get: return _shell.get_ref() if _shell != null else null
+	set(s): _shell = weakref(s)
+var _shell: WeakRef = null
 var cart: ArcadeCart = null
 var tab: int = T_CODE
 var t: float = 0.0

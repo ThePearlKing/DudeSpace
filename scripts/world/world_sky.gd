@@ -1,5 +1,5 @@
 class_name WorldSky
-extends WorldPart
+extends Part
 ## Environment, sunlight, the underwater filter and planet LOD.
 
 var main: Main

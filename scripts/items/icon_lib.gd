@@ -119,9 +119,9 @@ static func _make_room() -> bool:
 ## The player's own hand model, if it amounts to anything.
 static func _hand_model(id: String, tree: SceneTree) -> Node3D:
 	var pl = tree.get_first_node_in_group("player")
-	if pl == null or not pl.has_method("model_for"):
+	if pl == null or not (pl is Player):
 		return null
-	var m: Node3D = pl.model_for(id)
+	var m: Node3D = pl.hands.model_for(id)
 	if m.get_child_count() == 0:
 		m.queue_free()
 		return null

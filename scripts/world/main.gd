@@ -7,22 +7,22 @@ extends Node3D
 
 ## The parts this is made of. Each one is a plain child node that holds
 ## its own state and reaches the rest through `main`.
-var sky: WorldSky = _part(WorldSky.new())
-var sky_show: SkyShow = _part(SkyShow.new())
-var edge: UniverseEdge = _part(UniverseEdge.new())
-var soundtrack: Soundtrack = _part(Soundtrack.new())
-var looks: PlanetLooks = _part(PlanetLooks.new())
-var planets: PlanetBuilder = _part(PlanetBuilder.new())
-var content: PlanetContent = _part(PlanetContent.new())
-var props: PlanetProps = _part(PlanetProps.new())
-var mines: Mines = _part(Mines.new())
-var monuments: Monuments = _part(Monuments.new())
-var events: WorldEvents = _part(WorldEvents.new())
-var temple: TempleTrial = _part(TempleTrial.new())
-var rifts: TimeRifts = _part(TimeRifts.new())
-var avatars: PeerAvatars = _part(PeerAvatars.new())
-var saver: WorldSaver = _part(WorldSaver.new())
-var hazards: Hazards = _part(Hazards.new())
+var sky: WorldSky = Part.of(self, WorldSky.new(), "main")
+var sky_show: SkyShow = Part.of(self, SkyShow.new(), "main")
+var edge: UniverseEdge = Part.of(self, UniverseEdge.new(), "main")
+var soundtrack: Soundtrack = Part.of(self, Soundtrack.new(), "main")
+var looks: PlanetLooks = Part.of(self, PlanetLooks.new(), "main")
+var planets: PlanetBuilder = Part.of(self, PlanetBuilder.new(), "main")
+var content: PlanetContent = Part.of(self, PlanetContent.new(), "main")
+var props: PlanetProps = Part.of(self, PlanetProps.new(), "main")
+var mines: Mines = Part.of(self, Mines.new(), "main")
+var monuments: Monuments = Part.of(self, Monuments.new(), "main")
+var events: WorldEvents = Part.of(self, WorldEvents.new(), "main")
+var temple: TempleTrial = Part.of(self, TempleTrial.new(), "main")
+var rifts: TimeRifts = Part.of(self, TimeRifts.new(), "main")
+var avatars: PeerAvatars = Part.of(self, PeerAvatars.new(), "main")
+var saver: WorldSaver = Part.of(self, WorldSaver.new(), "main")
+var hazards: Hazards = Part.of(self, Hazards.new(), "main")
 
 ## The world that is up right now; null on the title screen.
 static var here: Main = null
@@ -36,12 +36,6 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if here == self:
 		here = null
-
-func _part(p: Node) -> Node:
-	p.set("main", self)
-	p.name = (p.get_script() as Script).get_global_name()
-	add_child(p, false, Node.INTERNAL_MODE_BACK)
-	return p
 
 var _player: Player
 var _rocket: Rocket
@@ -330,7 +324,7 @@ func _boot() -> void:
 	seed(Game.world_seed)
 	if OS.get_environment("CTD_TEST") != "" or OS.get_environment("CTD_LOAD") != "" \
 			or OS.get_environment("CTD_QUIET") != "":
-		_part(load("res://tests/probes.gd").new()).run()
+		Part.of(self, load("res://tests/probes.gd").new(), "main").run()
 	if OS.get_environment("CTD_QUIET") != "":
 		Save.ephemeral = true   # test rigs NEVER touch real saves again
 	# the interactive tutorial lives ONLY in the dedicated tutorial world
@@ -543,6 +537,7 @@ var _refocus_capture := false
 var _tree_ref: SceneTree = null
 
 func _drop_static_caches() -> void:
+	Background.close()
 	Surfaces.shutdown()
 	Eughe.shutdown()   # the slime shader is held statically too
 	# by the time the root is exiting this node may already be out of

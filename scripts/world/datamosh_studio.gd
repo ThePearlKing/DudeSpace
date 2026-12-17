@@ -135,14 +135,14 @@ func _apply_hit(idx: int, at: Vector3, plan: Array) -> void:
 	if plan.is_empty():
 		return
 	_cooking_callout = true
-	WorkerThreadPool.add_task(func() -> void:
+	Background.run(self, func() -> Array:
 		var cooked: Array = []
 		for entry in plan:
 			var w = HumanVoice.render(str(entry[1]),
 				RadioLib.ALIEN_HOSTS[int(entry[0])])
 			if w != null:
 				cooked.append([int(entry[0]), w, str(entry[1])])
-		_callout_ready.call_deferred(cooked))
+		return cooked, _callout_ready)
 
 ## Radios currently locked to the DATAMOSH station and making sound.
 func _tuned_radios() -> Array:
@@ -581,14 +581,14 @@ func _process(delta: float) -> void:
 			# hosts know, and they use it to point at Harold
 			var ex := RadioLib.alien_exchange(here, remote_watch > 0.0)
 			_apply_topic(RadioLib.last_alien_meta)
-			WorkerThreadPool.add_task(func() -> void:
+			Background.run(self, func() -> Array:
 				var cooked: Array = []
 				for turn in ex:
 					var w = HumanVoice.render(str(turn[1]),
 						RadioLib.ALIEN_HOSTS[int(turn[0])])
 					if w != null:
 						cooked.append([int(turn[0]), w, str(turn[1])])
-				_deliver.call_deferred(cooked))
+				return cooked, _deliver)
 	if not _talk.playing and not _turns.is_empty():
 		var t0: Array = _turns.pop_front()
 		_cur_host = int(t0[0])

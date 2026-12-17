@@ -729,6 +729,43 @@ var budget: int = 4000000          # per-run ceiling; a runaway loop dies here
 var line: int = 0                  # line currently executing, for errors
 var _chunk: Array = []
 var _depth: int = 0
+var _top: Scope = null             # the chunk's own locals
+var _made: Array = []              # WeakRef to every Lua function still around
+var _made_max: int = 256
+
+## A Lua function holds the scope it was written in and that scope holds
+## the function, so none of it is ever freed by itself. When the machine
+## goes, its whole program is taken apart.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		var all: Array = [G, _top]
+		for w in _made:
+			all.append(w.get_ref())
+		_untangle(all)
+
+func _remember(f: Func) -> void:
+	_made.append(weakref(f))
+	if _made.size() >= _made_max:
+		_made = _made.filter(func(w): return w.get_ref() != null)
+		_made_max = _made.size() * 2 + 256
+
+static func _untangle(todo: Array) -> void:
+	while not todo.is_empty():
+		var x = todo.pop_back()
+		if x is Table:
+			todo.append_array(x.h.keys())
+			todo.append_array(x.h.values())
+			todo.append(x.meta)
+			x.h = {}
+			x.meta = null
+		elif x is Scope:
+			todo.append_array(x.v.values())
+			todo.append(x.parent)
+			x.v = {}
+			x.parent = null
+		elif x is Func:
+			todo.append(x.scope)
+			x.scope = null
 
 const MAX_DEPTH := 190
 
@@ -752,8 +789,8 @@ func run(src: String) -> bool:
 func exec_chunk() -> bool:
 	steps = 0
 	err = ""
-	var sc := Scope.new(null)
-	_exec_block(_chunk, sc)
+	_top = Scope.new(null)
+	_exec_block(_chunk, _top)
 	return err == ""
 
 ## Call a Lua function value with GDScript arguments; returns its
@@ -1220,6 +1257,7 @@ func _make_func(node: Array, sc: Scope) -> Func:
 	f.body = node[3]
 	f.name = str(node[4])
 	f.scope = sc
+	_remember(f)
 	return f
 
 ## Call anything callable: a Lua function, a host Callable, or a table
@@ -1473,9 +1511,7 @@ static func run_env(src: String, env: Dictionary, funcs: Dictionary = {},
 			v = float(v)
 		vm.G.rawset(str(k), v)
 	for k in funcs.keys():
-		var f: Callable = funcs[k]
-		# host functions in here return one value; the VM wants a list
-		vm.G.rawset(str(k), Callable(HostShim.new(f), "call_one"))
+		vm.G.rawset(str(k), funcs[k])
 	if not vm.run(src):
 		return {"err": vm.err}
 	for k in env.keys():
@@ -1483,15 +1519,6 @@ static func run_env(src: String, env: Dictionary, funcs: Dictionary = {},
 		if got != null:
 			env[k] = got
 	return {"env": env, "out": vm.out_lines}
-
-## Wraps a one-value host function as a VM-shaped one.
-class HostShim extends RefCounted:
-	var f: Callable
-	func _init(fn: Callable) -> void:
-		f = fn
-	func call_one(args: Array) -> Array:
-		var r = f.call(args)
-		return [] if r == null else [r]
 
 ## MiniLua had this for reading a value as a number; keep the name so
 ## call sites move over unchanged.

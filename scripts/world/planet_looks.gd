@@ -1,5 +1,5 @@
 class_name PlanetLooks
-extends WorldPart
+extends Part
 ## Every planet material and shader.
 
 var main: Main
