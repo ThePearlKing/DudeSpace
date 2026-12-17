@@ -597,19 +597,19 @@ func _forktv_shot() -> void:
 	print("FORKSHOT saved")
 	get_tree().quit()
 
-## CTD_TEST=36: fire the monolith sky show headless and prove it built
+## CTD_TEST=36: every link cracks the sky; only the later ones rain glass
 func _skyshow_test() -> void:
 	await get_tree().create_timer(3.0).timeout
-	var mat9 = main.sky_show.sky_show(Game.MONO_COLORS[1], 1, true)
-	await get_tree().create_timer(2.0).timeout
-	var n9 := get_tree().get_nodes_in_group("mono_sky").size()
-	var plates9 := 0
-	for fx in main.sky_show._skyfx:
-		if is_instance_valid(fx):
-			plates9 = (fx as Node3D).get_child_count()
-	print("SKYSHOW nodes=%d plates=%d mat=%s %s" % [n9, plates9,
-		str(mat9 != null), "PASS" if n9 >= 2 and plates9 > 50
-		and mat9 != null else "FAIL"])
+	for want in [[1, 0], [5, 130], [6, 300]]:
+		var mat9 = main.sky_show.sky_show(Game.MONO_COLORS[want[0]], want[0], true)
+		await get_tree().create_timer(1.0).timeout
+		var glass := 0
+		for fx in main.sky_show._skyfx:
+			if is_instance_valid(fx):
+				glass = (fx as Node3D).get_child_count()
+		var n9 := get_tree().get_nodes_in_group("mono_sky").size()
+		print("SKYSHOW stage=%d nodes=%d glass=%d %s" % [want[0], n9, glass,
+			"PASS" if mat9 != null and n9 == 2 and glass == want[1] else "FAIL"])
 	get_tree().quit()
 
 ## CTD_TEST=34: camera in the riddle room, looking at the far wall --

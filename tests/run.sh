@@ -15,6 +15,7 @@ one() {
 	rc=$?; rm -rf "$u"
 	# exit-time object counts vary from run to run; real errors do not
 	bad=$(grep -E '^(SCRIPT |USER )?ERROR|handle_crash' "$log" | grep -vcE 'resources still in use|save import: save_71|RID')
+	bad=$((bad + $(grep -cE '\bFAIL\b|SILENT!|BLANK PANELS|SILENT MODULES' "$log")))
 	if [ $rc -ne 0 ] || [ "$bad" -gt 0 ]; then echo "FAIL $1 (exit $rc, $bad errors)"; else echo "ok   $1"; fi
 }
 export -f one

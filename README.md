@@ -78,3 +78,27 @@ godot --path <project dir>
 ```
 
 Loading has a real progress bar. Saves are per-slot, machines and world edits persist, and the black hole keeps whatever it catches.
+
+## How it is put together
+
+```
+scenes/     title and world
+scripts/
+  core/     game state, inventory, saves, networking, background work
+  world/    the universe: sky, planets, mines, monuments, events, time rifts
+  places/   houses, Big Computer, the colony, monoliths
+  player/   walking, building, held items, weapons, wiring
+  machines/ items/ radio/ synth/ arcade/ creatures/ gods/ cinematics/ ui/ tutorial/
+tests/
+```
+
+The four biggest things -- the world, the player, a house, Big Computer -- each have one main script that owns its parts. A part extends `Part`, keeps its own state, and reaches the rest through its owner: `Main.here.sky`, `player.builder`, `house.harold`. The world ticks its parts in a fixed order, and only once loading has finished.
+
+**Saves** live in the user folder under `worlds/`, one `world_N.json` per slot with a `.bak` beside it. A save is written to a side file, read back, and only then swapped in, so a crash leaves the old one whole. A damaged file falls back to its backup and never overwrites it. Saves from before this layout (`saves/`) are converted the first time the game opens and the originals are left alone.
+
+**Tests** run headless in throwaway user folders:
+
+```
+tests/run.sh              # everything
+tests/run.sh save lua 27  # just these
+```
