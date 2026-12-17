@@ -165,7 +165,7 @@ func _process(delta: float) -> void:
 			_title_btn.modulate = Color(1, 1, 1, 0.0)
 			_title_btn.pressed.connect(func() -> void:
 				Engine.time_scale = 1.0
-				get_tree().change_scene_to_file("res://Title.tscn"))
+				get_tree().change_scene_to_file("res://scenes/title.tscn"))
 			_fade.get_parent().add_child(_title_btn)
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if _title_btn:

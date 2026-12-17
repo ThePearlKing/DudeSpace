@@ -75,7 +75,7 @@ static func _fbm(p: Vector3, seed_i: int, oct: int = 4) -> float:
 static func core_material() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = "shader_type spatial;\n" \
-		+ preload("res://Title.gd")._TP_NOISE + """
+		+ preload("res://scripts/ui/title.gd")._TP_NOISE + """
 void fragment(){
 	vec3 n = normalize(vn);
 	float f = fbm(n * 7.0);
@@ -157,7 +157,7 @@ static func slime_material(moon: bool = false) -> ShaderMaterial:
 	# you can stand under, and neither face of it should ever vanish
 	sh.code = "shader_type spatial;\nrender_mode cull_disabled;\n" \
 		+ "uniform float wet = 1.0;\n" \
-		+ preload("res://Title.gd")._TP_NOISE + """
+		+ preload("res://scripts/ui/title.gd")._TP_NOISE + """
 void fragment(){
 	vec3 n = normalize(vn);
 	// the surface CRAWLS. Slime is never still and never was.

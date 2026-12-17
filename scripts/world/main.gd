@@ -271,7 +271,7 @@ func _boot() -> void:
 		bhum.global_position = bhb2.center
 		bhum.play()
 
-	# BACKGROUND MUSIC: the user's own tracks (res://music) drift in and
+	# BACKGROUND MUSIC: the user's own tracks (res://assets/music) drift in and
 	# out while you're out in the world -- a soundtrack, not a station
 	if RadioLib.custom_count() > 0:
 		_bgm = AudioStreamPlayer.new()
@@ -3031,7 +3031,7 @@ func _do_respawn() -> void:
 	if true:
 		Engine.time_scale = 1.0
 		if Game.permadead:
-			get_tree().change_scene_to_file("res://Title.tscn")
+			get_tree().change_scene_to_file("res://scenes/title.tscn")
 		else:
 			# death sends you HOME (or to your chosen beacon) -- never
 			# back to the spot that just killed you. IN PLACE now: the
@@ -3645,7 +3645,7 @@ func _build_body(b) -> void:
 		cl9.mesh = clm9
 		var csh9 := Shader.new()
 		csh9.code = "shader_type spatial;\nrender_mode cull_disabled;\n" \
-			+ preload("res://Title.gd")._TP_NOISE + """
+			+ preload("res://scripts/ui/title.gd")._TP_NOISE + """
 void fragment(){
 	vec3 n = normalize(vn);
 	float cv = fbm(n * 5.0 + vec3(TIME * 0.012, 0.0, TIME * 0.007));
@@ -4430,7 +4430,7 @@ func _planet_material(kind: String, color: Color, pname: String = "") -> Materia
 			var dsh := Shader.new()
 			dsh.code = "shader_type spatial;\nuniform vec3 base : source_color;\n" \
 				+ "uniform float clk = 1.0;\n" \
-				+ preload("res://Title.gd")._TP_NOISE + """
+				+ preload("res://scripts/ui/title.gd")._TP_NOISE + """
 void fragment(){
 	vec3 n = normalize(vn);
 	vec3 cell = floor(n * 9.0);
@@ -4477,7 +4477,7 @@ void fragment(){
 			# open water all the way around: rolling swell, TRANSPARENT --
 			# you can see the deep from orbit. There is no land up here.
 			var osh := Shader.new()
-			osh.code = preload("res://Title.gd")._TP_NOISE + """
+			osh.code = preload("res://scripts/ui/title.gd")._TP_NOISE + """
 uniform vec3 base : source_color;
 void fragment(){
 	vec3 n = normalize(vn);
@@ -4523,7 +4523,7 @@ void fragment(){
 			var rsh := Shader.new()
 			rsh.code = "shader_type spatial;\n" \
 				+ "uniform vec3 base : source_color;\n" \
-				+ preload("res://Title.gd")._TP_NOISE + """
+				+ preload("res://scripts/ui/title.gd")._TP_NOISE + """
 void fragment(){
 	vec3 n = normalize(vn);
 	float rock = fbm(n * 9.0);

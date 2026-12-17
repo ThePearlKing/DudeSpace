@@ -171,7 +171,7 @@ func jump_to(dest: String) -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file.call_deferred("res://Main.tscn")
+	get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
 
 
 class GalaxyJumpUI:

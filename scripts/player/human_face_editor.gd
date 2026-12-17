@@ -248,7 +248,7 @@ func _ready() -> void:
 	col.add_child(close)
 	_refresh_files()
 
-## Copy the shipped default faces (res://human_faces) into the pool.
+## Copy the shipped default faces (res://assets/human_faces) into the pool.
 ## force=true wipes the pool first.
 func _seed_defaults(force: bool) -> void:
 	var user_d := DirAccess.open(DIR)
@@ -262,12 +262,12 @@ func _seed_defaults(force: bool) -> void:
 		for f in user_d.get_files():
 			if f.ends_with(".png"):
 				return   # pool already has faces: leave it alone
-	var src := DirAccess.open("res://human_faces")
+	var src := DirAccess.open("res://assets/human_faces")
 	if src == null:
 		return
 	for f in src.get_files():
 		if f.ends_with(".png") or f.ends_with(".json"):
-			var bytes := FileAccess.get_file_as_bytes("res://human_faces/" + f)
+			var bytes := FileAccess.get_file_as_bytes("res://assets/human_faces/" + f)
 			var out := FileAccess.open("%s/%s" % [DIR, f], FileAccess.WRITE)
 			if out:
 				out.store_buffer(bytes)

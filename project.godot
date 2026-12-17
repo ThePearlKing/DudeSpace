@@ -11,19 +11,19 @@ config_version=5
 [application]
 
 config/name="DudeSpace"
-run/main_scene="res://Title.tscn"
+run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
-config/icon="res://icon.png"
+config/icon="res://assets/icon.png"
 
 [autoload]
 
-Universe="*res://Universe.gd"
-Settings="*res://Settings.gd"
-Sfx="*res://Sfx.gd"
-Inventory="*res://Inventory.gd"
-Game="*res://Game.gd"
-Save="*res://Save.gd"
-Net="*res://Net.gd"
+Universe="*res://scripts/core/universe.gd"
+Settings="*res://scripts/core/settings.gd"
+Sfx="*res://scripts/core/sfx.gd"
+Inventory="*res://scripts/core/inventory.gd"
+Game="*res://scripts/core/game.gd"
+Save="*res://scripts/core/save.gd"
+Net="*res://scripts/core/net.gd"
 
 [display]
 

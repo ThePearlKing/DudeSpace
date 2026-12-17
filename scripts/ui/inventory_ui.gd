@@ -126,7 +126,7 @@ func _ready() -> void:
 	var mono := HBoxContainer.new()
 	mono.add_theme_constant_override("separation", 6)
 	mono.add_to_group("mono_tracker")
-	mono.set_script(preload("res://MonoTracker.gd"))
+	mono.set_script(preload("res://scripts/places/mono_tracker.gd"))
 	panel.add_child(mono)
 	mono.position = Vector2(4, -42)
 	(mono as Node).call("refresh")

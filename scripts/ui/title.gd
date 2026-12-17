@@ -81,7 +81,7 @@ func _ready() -> void:
 		Save.ephemeral = true
 		print("SAVEDOCTOR loading slot ", int(dbg), " name=", Save.slot_name(int(dbg)),
 			" (read-only)")
-		get_tree().change_scene_to_file.call_deferred("res://Main.tscn")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
 		return
 	# headless LAN test rig: CTD_NET=join connects to localhost as a guest
 	if OS.get_environment("CTD_NET") == "join":
@@ -292,7 +292,7 @@ func _do_join(ip: String, port: int) -> void:
 	Net.stop_discovery()
 	Net.world_snapshot_received.connect(func(snap: Dictionary, blob: Dictionary) -> void:
 		Save.begin_guest_session(snap, blob)
-		get_tree().change_scene_to_file("res://Main.tscn"),
+		get_tree().change_scene_to_file("res://scenes/main.tscn"),
 		CONNECT_ONE_SHOT)
 
 ## Things the game never tells you but should. Dry, true, useful.
@@ -417,7 +417,7 @@ func _start_tutorial() -> void:
 			Save.ephemeral = true
 			Game.tutorial_session = true
 			Save.new_slot(Save.next_id(), {"color": "#3aa0ff", "shader": "none"}, "TUTORIAL")
-			get_tree().change_scene_to_file("res://Main.tscn"))
+			get_tree().change_scene_to_file("res://scenes/main.tscn"))
 		col.add_child(b)
 	mk.call("BASIC SURVIVAL (mine, craft, fly)", "basic")
 	mk.call("ADVANCED (handbook, power, alloys, chemistry, automation)", "advanced")
@@ -802,7 +802,7 @@ func _build_title() -> void:
 		play.text = "%s   ·   %s" % [Save.slot_name(id), Save.slot_summary(id)]
 		play.pressed.connect(func() -> void:
 			Save.load_slot(id)
-			get_tree().change_scene_to_file("res://Main.tscn"))
+			get_tree().change_scene_to_file("res://scenes/main.tscn"))
 		row.add_child(play)
 		var ren := Button.new()
 		ren.text = "✏"
@@ -861,7 +861,7 @@ func _open_creator() -> void:
 	if _title_ui:
 		_title_ui.hide()
 	_creator = CharacterCreator.new()
-	_creator.started.connect(func(): get_tree().change_scene_to_file("res://Main.tscn"))
+	_creator.started.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
 	_creator.back.connect(func():
 		_creator.queue_free()
 		_creator = null

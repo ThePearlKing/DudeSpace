@@ -82,7 +82,7 @@ static func style_for(kind: String) -> Dictionary:
 static var _music_cache := {}
 
 # --- The SOUNDTRACK crate: the user's own tracks, dropped into
-# res://music (or user://music) as .ogg/.mp3/.wav. Loaded once; Main
+# res://assets/music (or user://music) as .ogg/.mp3/.wav. Loaded once; Main
 # plays them as background music out in the world. ---
 static var _custom: Array = []
 static var _custom_loaded := false
@@ -91,7 +91,7 @@ static func _load_custom() -> void:
 	if _custom_loaded:
 		return
 	_custom_loaded = true
-	for base in ["res://music", "user://music"]:
+	for base in ["res://assets/music", "user://music"]:
 		var d := DirAccess.open(base)
 		if d == null:
 			continue

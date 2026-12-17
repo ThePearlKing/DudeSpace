@@ -658,7 +658,7 @@ func _quit_title() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file("res://Title.tscn")
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 func _any_ui_open() -> bool:
 	for ui in get_tree().get_nodes_in_group("closable_ui"):
