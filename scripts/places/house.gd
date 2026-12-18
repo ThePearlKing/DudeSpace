@@ -113,6 +113,8 @@ var _out_ports: Array = []      # exterior port machines
 var _win_out_mesh: MeshInstance3D    # exterior window pane
 var _win_in_mesh: MeshInstance3D     # interior window pane
 var _views: Array = []          # every window viewport (paused when unseen)
+var _views_live = null          # last state applied to _views (null = never)
+var _views_n := 0
 var _mb_dome_out: MeshInstance3D = null   # moonbase: orange dome (exterior)
 var _mb_dome_in: MeshInstance3D = null    # moonbase: dome ceiling (interior)
 var _isurf: int = Surfaces.PLASTER   # this interior's wall surface
@@ -311,10 +313,17 @@ func _physics_process(delta: float) -> void:
 		_tag.visible = p.global_position.distance_to(global_position) < 45.0
 	# window rendering only when someone can see the glass
 	var live := inside or nearby
-	for v in _views:
-		if is_instance_valid(v):
-			v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live \
-				else SubViewport.UPDATE_DISABLED
+	if live != _views_live or _views.size() != _views_n:
+		_views_live = live
+		_views_n = _views.size()   # windows are built a frame late
+		var w3: World3D = get_viewport().world_3d
+		for v in _views:
+			if is_instance_valid(v):
+				# out of range the camera is parked, which frees its slot
+				# in the real world (HouseWindows.parking)
+				v.world_3d = w3 if live else HouseWindows.parked_world()
+				v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if live \
+					else SubViewport.UPDATE_DISABLED
 	if _haz_t <= 0.0:
 		_haz_t = 2.0
 		_scan_hazards()

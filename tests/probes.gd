@@ -62,6 +62,7 @@ const RIGS := {
 	"58": "_sloom_test",
 	"59": "_slime_test",
 	"60": "_eughe_shots",
+	"61": "_window_slots_test",
 }
 
 var to_be_continued := false   # a rig that jumps galaxy picks up on the other side
@@ -989,7 +990,9 @@ func _radio_test() -> void:
 		r.track_node = wgod
 	print("RADIOTEST aimed at ", pick["name"], " f=", pick["freq"])
 	var lastpos := -1.0
-	for w8 in 80:
+	# 25 s: long enough to catch a restart, short enough to finish
+	# well inside the runner's 6000-frame cap
+	for w8 in 50:
 		r.buf = 300.0
 		await get_tree().create_timer(0.5).timeout
 		var pos := r._talk.get_playback_position() if r._talk.playing else -1.0
@@ -1118,6 +1121,42 @@ func _winshot_test() -> void:
 	get_viewport().get_texture().get_image().save_png(
 		OS.get_environment("CTD_SHOT").replace(".png", "_in.png"))
 	print("WINSHOT interior saved")
+
+## Windowed: walk past fifteen houses one after another. A window camera
+## takes one of the world's 64 viewport slots the first time it renders,
+## so without parking them the log fills with "Only 64 viewports".
+func _window_slots_test() -> void:
+	await get_tree().create_timer(2.0).timeout
+	if DisplayServer.get_name() == "headless":
+		print("WINSLOTS skipped: cameras only take slots when they render")
+		get_tree().quit()
+		return
+	var p = get_tree().get_first_node_in_group("player")
+	var home = Universe.nearest(p.global_position)
+	var up: Vector3 = (p.global_position - home.center).normalized()
+	var side: Vector3 = up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	var base: Vector3 = home.center + up * (home.radius + 600.0)
+	var made: Array = []
+	for i in 15:
+		var hs := House.new()
+		hs.kind = "small"
+		main.add_child(hs)
+		hs.global_transform = Transform3D(main._basis_from_up(up), base + side * (120.0 * i))
+		made.append(hs)
+	await get_tree().create_timer(1.0).timeout
+	for hs in made:
+		p.global_position = hs.global_position - hs.global_transform.basis.z * 9.0 + up * 1.5
+		p.velocity = Vector3.ZERO
+		await get_tree().create_timer(0.4).timeout
+	var w3 := get_viewport().world_3d
+	var shared := 0
+	for hs in made:
+		for v in hs._views:
+			if v.world_3d == w3:
+				shared += 1
+	print("WINSLOTS walked past %d houses, window cameras in the world now: %d" % [made.size(), shared])
+	print("RESULT: ", "PASS" if shared <= 12 else "FAIL")
+	get_tree().quit()
 
 ## Headless: place a house, walk in, count the ports, poison the air.
 func _house_test() -> void:
@@ -1740,6 +1779,34 @@ func _savedoctor_report() -> void:
 		counts[grp] = get_tree().get_nodes_in_group(grp).size()
 	var nb = Universe.nearest(p.global_position) if p != null else null
 	print("SAVEDOCTOR groups=", counts)
+	# Godot allows 64 viewports in one world once visibility ranges are on
+	var w3 := get_viewport().world_3d
+	var vps := 0
+	var houses_w := 0
+	for h in get_tree().get_nodes_in_group("house"):
+		if h is House and h.kind != "station":
+			houses_w += 1
+	for v in get_tree().root.find_children("*", "SubViewport", true, false):
+		if not v.own_world_3d and v.world_3d == w3:
+			vps += 1
+	print("SAVEDOCTOR shared_viewports=", vps, " (limit 64) houses_with_windows=", houses_w)
+	# ring snap must keep a new deck at the same height over the world
+	# the old deck was laid around, even next to a moon
+	if p != null and p.get("builder") != null and p._ring_snap:
+		var docks := 0
+		var off := 0
+		for h in get_tree().get_nodes_in_group("house"):
+			if not (h is House and h.kind == "station"):
+				continue
+			var hb = Universe.body_facing(h.global_position, h.global_transform.basis.y)
+			var r0: float = h.global_position.distance_to(hb.center)
+			for sv in [Vector3(26, 0, 0), Vector3(-26, 0, 0), Vector3(0, 0, 26), Vector3(0, 0, -26)]:
+				var tf: Transform3D = p.builder._dock_tf_for(h, sv)
+				docks += 1
+				if absf(tf.origin.distance_to(hb.center) - r0) > 0.5 \
+						or tf.basis.y.dot((tf.origin - hb.center).normalized()) < 0.999:
+					off += 1
+		print("SAVEDOCTOR ring docks tried=%d off_ring=%d" % [docks, off])
 	print("SAVEDOCTOR saved_world_entries=", Save.saved_world().size(),
 		" unrestored=", main.saver._unrestored.size(), " world_load_ok=", main.saver._world_load_ok)
 	if p != null:

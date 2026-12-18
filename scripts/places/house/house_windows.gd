@@ -4,6 +4,18 @@ extends Part
 
 var house: House
 
+## An empty world for window cameras nobody is near. Godot gives a world
+## 64 viewport slots once anything in it has a visibility range, and a
+## camera that has rendered there keeps its slot until it changes world.
+## Without this, every house you walk past keeps its slots for the rest
+## of the session, and a town of six-window houses runs out.
+static var parking: World3D
+
+static func parked_world() -> World3D:
+	if parking == null:
+		parking = World3D.new()
+	return parking
+
 func _build_windows() -> void:
 	await get_tree().process_frame
 	var c := house.room_center()
@@ -95,8 +107,10 @@ func _mk_view(px: Vector2i) -> Array:
 	var vp := SubViewport.new()
 	vp.size = px
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	# starts parked: see `parking`. House brings it into the real world
+	# when you are close enough to see the glass.
+	vp.world_3d = parked_world()
 	house.add_child(vp)
-	vp.world_3d = get_viewport().world_3d
 	var cam := Camera3D.new()
 	vp.add_child(cam)
 	cam.fov = 78.0

@@ -508,7 +508,7 @@ func _station_dock_tf(near_st: House, probe: Vector3):
 func _dock_tf_for(near_st: House, side_v: Vector3) -> Transform3D:
 	var gb: Basis = near_st.global_transform.basis
 	if player._ring_snap:
-		var b = Universe.nearest(near_st.global_position)
+		var b = Universe.body_facing(near_st.global_position, gb.y)
 		if b != null:
 			var np: Vector3 = near_st.global_position
 			var r := np.distance_to(b.center)

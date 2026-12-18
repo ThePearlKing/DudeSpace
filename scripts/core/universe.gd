@@ -17,6 +17,10 @@ class Body:
 	## are still its ground, so it holds on out there almost as hard as
 	## it does at the core. Zero means the ordinary law.
 	var heavy_r: float = 0.0
+	## Metres added to this body's altitude when deciding which world is
+	## underfoot. A small body sitting close to a big one would otherwise
+	## take "up" away from it well outside its own sky.
+	var claim_shrink: float = 0.0
 	var node: Node3D = null   # the built visual/collider root (movers need it)
 	# MOVERS. A body with orbit_of set is not parked: its centre is
 	# recomputed every frame and its built node is dragged with it.
@@ -59,6 +63,7 @@ func apply_scale(k: float) -> void:
 		b.radius *= f
 		b.major *= f
 		b.heavy_r *= f
+		b.claim_shrink *= f
 	for sh in eughe_shelves:
 		sh.center *= f
 		sh.radius *= f
@@ -166,7 +171,8 @@ func _build_milky() -> void:
 	_def("Mercury",  SC + Vector3(950, 60, -180),   24.0, 4.0, "mercury", Color("#9c8f84"))
 	_def("Venus",    SC + Vector3(-1500, -120, 700), 58.0, 8.5, "venus",   Color("#e8c46a"))
 	_def("Earth",    SC + Vector3(2300, 200, 900),   62.0, 9.0, "earth",   Color("#3a7bd5"))
-	_def("The Moon", SC + Vector3(2300, 230, 1040),  17.0, 2.5, "luna",    Color("#c8c8cc"))
+	var moon := _def_ret("The Moon", SC + Vector3(2300, 230, 1040),  17.0, 2.5, "luna",    Color("#c8c8cc"))
+	moon.claim_shrink = 48.0   # Earth keeps "up" until ~8 m over the near side
 	_def("Mars",     SC + Vector3(-3100, 400, -1400), 34.0, 5.5, "mars",   Color("#c1533a"))
 	_def("Jupiter",  SC + Vector3(5400, -600, 2200), 280.0, 16.0, "gas",   Color("#c99a6b"))
 	_def("Saturn",   SC + Vector3(-7300, 900, 3400), 230.0, 14.0, "gas",   Color("#e3cf9a"))
@@ -484,11 +490,26 @@ func nearest(pos: Vector3) -> Body:
 	var best: Body = null
 	var bd := INF
 	for b in bodies:
-		var d := altitude(b, pos)
+		var d: float = altitude(b, pos) + b.claim_shrink
 		if d < bd:
 			bd = d
 			best = b
 	return best
+
+## The body something built facing `up` was built on: the one whose
+## surface up at pos matches it. Near a moon the nearest body is not
+## always the one a deck was laid around. Falls back to nearest().
+func body_facing(pos: Vector3, up: Vector3) -> Body:
+	var best: Body = null
+	var bd := INF
+	for b in bodies:
+		if surface_up(b, pos).dot(up.normalized()) < 0.995:
+			continue
+		var d := altitude(b, pos)
+		if d < bd:
+			bd = d
+			best = b
+	return best if best != null else nearest(pos)
 
 func body_named(n: String) -> Body:
 	if n == "Wth":

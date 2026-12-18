@@ -536,15 +536,30 @@ var _refocus_capture := false
 ## scene change.
 var _tree_ref: SceneTree = null
 
+## A player that has played anything still holds its playback when the
+## game closes, finished or not, and Godot reports it as a leak unless it
+## is stopped and the mixer gets ~100 ms to let go of it.
+func _hush_audio(root: Node) -> void:
+	var any := false
+	for cls in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+		for n in root.find_children("*", cls, true, false):
+			if n.has_stream_playback():
+				n.stop()
+				any = true
+	if any:
+		OS.delay_msec(150)
+
 func _drop_static_caches() -> void:
 	Background.close()
 	Surfaces.shutdown()
 	Eughe.shutdown()   # the slime shader is held statically too
+	HouseWindows.parking = null
 	# by the time the root is exiting this node may already be out of
 	# the tree, so get_tree() is null -- the reference is kept from when
 	# the signal was hooked up
 	if _tree_ref != null:
 		IconLib.shutdown(_tree_ref)
+		_hush_audio(_tree_ref.root)
 	Human._prism_mat = null
 	ShaderLib._fx_shader = null
 	RadioLib._music_cache.clear()
